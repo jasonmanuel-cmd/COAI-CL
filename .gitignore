@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+.env
+.env.*
+google_credentials.json
+fix.py
+
+coai_scraper.log
+coai_leads.csv
+
+.DS_Store
+Thumbs.db

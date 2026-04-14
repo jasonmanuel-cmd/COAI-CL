@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>COAI Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #04040c;
+    --surface:  #090916;
+    --card:     #0e0e22;
+    --border:   rgba(0,245,255,0.12);
+    --cyan:     #00f5ff;
+    --purple:   #a855f7;
+    --green:    #10b981;
+    --red:      #ef4444;
+    --amber:    #f59e0b;
+    --text:     #e2e8f0;
+    --muted:    #64748b;
+    --glow:     0 0 20px rgba(0,245,255,0.25);
+    --glow-lg:  0 0 40px rgba(0,245,255,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes gridMove {
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(40px); }
+  }
+
+  /* Radial glow in corner */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(168,85,247,0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+
+  /* ── HEADER ─────────────────────────────── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--cyan), var(--purple));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: var(--glow);
+  }
+
+  .logo-text h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-text p {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all 0.3s;
+  }
+
+  .status-dot.active {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.6; transform: scale(1.2); }
+  }
+
+  /* ── STAT CARDS ─────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .stat-card:hover {
+    border-color: rgba(0,245,255,0.3);
+    box-shadow: var(--glow);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-label .icon { font-size: 13px; }
+
+  .stat-value {
+    font-size: 36px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    background: linear-gradient(135deg, #fff 60%, var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    transition: all 0.4s;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  .stat-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 2px;
+    margin-top: 12px;
+    overflow: hidden;
+  }
+
+  .stat-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  /* ── MAIN GRID ───────────────────────────── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* ── PANELS ──────────────────────────────── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,245,255,0.02);
+  }
+
+  .panel-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    background: rgba(0,245,255,0.1);
+    color: var(--cyan);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── US STATE MAP ────────────────────────── */
+  .state-map {
+    padding: 20px;
+  }
+
+  .map-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .legend-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, rgba(16,185,129,0.3), #10b981, #f59e0b, #ef4444);
+  }
+
+  .state-grid {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+  }
+
+  /* Geographic state layout - each row is a lat band */
+  .state-box {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    cursor: default;
+    transition: all 0.3s;
+    position: relative;
+  }
+
+  .state-box:hover {
+    transform: scale(1.15);
+    z-index: 10;
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,245,255,0.3);
+  }
+
+  .state-box .abbr { font-weight: 500; font-size: 8px; }
+  .state-box .count { font-size: 7px; color: var(--muted); }
+
+  .state-box.heat-0  { background: rgba(255,255,255,0.04); }
+  .state-box.heat-1  { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); }
+  .state-box.heat-2  { background: rgba(16,185,129,0.3);  border-color: rgba(16,185,129,0.5); }
+  .state-box.heat-3  { background: rgba(245,158,11,0.25); border-color: rgba(245,158,11,0.4); }
+  .state-box.heat-4  { background: rgba(245,158,11,0.45); border-color: rgba(245,158,11,0.6); }
+  .state-box.heat-5  { background: rgba(239,68,68,0.35);  border-color: rgba(239,68,68,0.5); }
+
+  .state-box.empty {
+    background: transparent;
+    border-color: transparent;
+    cursor: default;
+    pointer-events: none;
+  }
+
+  /* Tooltip */
+  .state-box::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 10px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--text);
+    z-index: 100;
+  }
+
+  .state-box:hover::after { opacity: 1; }
+
+  /* ── REGION TIMELINE ─────────────────────── */
+  .timeline {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .tz-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .tz-row:last-child { border-bottom: none; }
+
+  .tz-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--muted);
+    flex-shrink: 0;
+    transition: all 0.3s;
+  }
+
+  .tz-dot.done    { background: var(--green); border-color: var(--green); }
+  .tz-dot.active  { background: var(--cyan);  border-color: var(--cyan);
+                    box-shadow: 0 0 8px var(--cyan); animation: pulse 1s infinite; }
+  .tz-dot.pending { background: transparent;  border-color: var(--muted); }
+
+  .tz-info { flex: 1; }
+  .tz-name { font-size: 13px; font-weight: 600; }
+  .tz-time { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .tz-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--cyan);
+    font-weight: 500;
+  }
+
+  /* ── BOTTOM GRID ─────────────────────────── */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* ── LEADS TABLE ─────────────────────────── */
+  .leads-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .leads-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+
+  .leads-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+    max-width: 0;
+  }
+
+  .leads-table tr:last-child td { border-bottom: none; }
+
+  .leads-table tr:hover td {
+    background: rgba(0,245,255,0.03);
+  }
+
+  .lead-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+    color: var(--text);
+  }
+
+  .lead-title a {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .lead-title a:hover { color: var(--cyan); }
+
+  .kw-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(168,85,247,0.15);
+    border: 1px solid rgba(168,85,247,0.25);
+    color: #c084fc;
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .platform-tag {
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+
+  .platform-tag.cl { background: rgba(0,245,255,0.1); color: var(--cyan); }
+  .platform-tag.rd { background: rgba(245,158,11,0.1); color: var(--amber); }
+
+  .state-badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  /* ── LOG TERMINAL ────────────────────────── */
+  .log-terminal {
+    padding: 16px;
+    height: 320px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.7;
+  }
+
+  .log-terminal::-webkit-scrollbar { width: 4px; }
+  .log-terminal::-webkit-scrollbar-track { background: transparent; }
+  .log-terminal::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.2); border-radius: 2px; }
+
+  .log-line { color: #94a3b8; }
+  .log-line.ok     { color: var(--green); }
+  .log-line.warn   { color: var(--amber); }
+  .log-line.error  { color: var(--red); }
+  .log-line.info   { color: var(--cyan); }
+  .log-line.done   { color: var(--purple); }
+
+  /* ── CONTROLS ────────────────────────────── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), #0ea5e9);
+    color: #000;
+    box-shadow: 0 0 20px rgba(0,245,255,0.3);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 30px rgba(0,245,255,0.5);
+  }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.3);
+    color: var(--red);
+  }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+
+  .btn-ghost {
+    background: var(--card);
+    border-color: var(--border);
+    color: var(--text);
+  }
+  .btn-ghost:hover { border-color: rgba(0,245,255,0.3); color: var(--cyan); }
+
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+  .controls-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .engine-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 14px 20px 18px;
+  }
+
+  .engine-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .engine-field label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .engine-field input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
+  }
+
+  .engine-actions {
+    display: flex;
+    gap: 10px;
+    padding: 0 20px 16px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    min-width: 200px;
+    max-width: 300px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 8px rgba(0,245,255,0.4);
+  }
+
+  /* ── TICKER ──────────────────────────────── */
+  .ticker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 16px;
+    background: rgba(0,245,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .ticker-label {
+    color: var(--cyan);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .ticker-scroll {
+    overflow: hidden;
+    flex: 1;
+  }
+
+  #ticker-text {
+    display: inline-block;
+    white-space: nowrap;
+    animation: scroll-left 30s linear infinite;
+  }
+
+  @keyframes scroll-left {
+    0%   { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+
+  /* ── PROXY STATUS ────────────────────────── */
+  .proxy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .proxy-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .proxy-count {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* ── FILTER TABS ────────────────────────── */
+  .filter-tab {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+
+  .filter-tab:hover { color: var(--text); }
+
+  .filter-tab.active {
+    color: var(--cyan);
+    border-bottom-color: var(--cyan);
+  }
+
+  /* ── PRIORITY BADGE ──────────────────────── */
+  .priority-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .priority-dot.hot  { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+  .priority-dot.warm { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+  .priority-dot.cold { background: #475569; }
+
+  .score-pill {
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .score-pill.hot  { background:rgba(239,68,68,0.15);  color:#f87171; border:1px solid rgba(239,68,68,0.3); }
+  .score-pill.warm { background:rgba(245,158,11,0.15); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); }
+  .score-pill.cold { background:rgba(71,85,105,0.15);  color:#94a3b8; border:1px solid rgba(71,85,105,0.3); }
+
+  /* ── EMPTY STATE ─────────────────────────── */
+  .empty-state {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .empty-state .icon { font-size: 28px; margin-bottom: 8px; }
+
+  /* ── SCROLLBAR ───────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.15); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0,245,255,0.3); }
+
+  /* ── RESPONSIVE ──────────────────────────── */
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2,1fr); }
+    .main-grid  { grid-template-columns: 1fr; }
+    .bottom-grid{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">
+        <h1>COAI COMMAND CENTER</h1>
+        <p>Chaotically Organized AI, LLC — 661 Bakersfield, CA</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="clock"></div>
+      <div class="status-pill">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Connecting...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- LIVE TICKER -->
+  <div class="ticker">
+    <span class="ticker-label">⚡ Live</span>
+    <div class="ticker-scroll">
+      <span id="ticker-text">Initializing COAI Lead Scraper... Connecting to API... Stand by.</span>
+    </div>
+  </div>
+
+  <!-- STAT CARDS — ROW 1: Lead pipeline -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label"><span class="icon">🎯</span> Total Leads</div>
+      <div class="stat-value" id="s-leads">0</div>
+      <div class="stat-sub">Scams already filtered out</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-leads" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(239,68,68,0.2)">
+      <div class="stat-label"><span class="icon">🔥</span> Hot Leads</div>
+      <div class="stat-value" id="s-hot" style="background:linear-gradient(135deg,#ff6b6b,#ffd93d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">0</div>
+      <div class="stat-sub">Score 70+ · Close these first</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-hot" style="width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(245,158,11,0.2)">
+      <div class="stat-label"><span class="icon">⚡</span> Warm Leads</div>
+      <div class="stat-value" id="s-warm" style="background:linear-gradient(135deg,#f59e0b,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">0</div>
+      <div class="stat-sub">Score 40–69 · Worth the follow-up</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-warm" style="width:0%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(239,68,68,0.15)">
+      <div class="stat-label"><span class="icon">🚫</span> Scams Filtered</div>
+      <div class="stat-value" id="s-scams" style="background:linear-gradient(135deg,#ef4444,#dc2626);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">0</div>
+      <div class="stat-sub">Sellers, bots & spam removed</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-scams" style="width:0%;background:linear-gradient(90deg,#ef4444,#9f1239)"></div></div>
+    </div>
+  </div>
+
+  <!-- STAT CARDS — ROW 2: Engine health -->
+  <div class="stats-grid" style="margin-top:-8px;">
+    <div class="stat-card">
+      <div class="stat-label"><span class="icon">🧊</span> Cold Leads</div>
+      <div class="stat-value" id="s-cold" style="background:linear-gradient(135deg,#94a3b8,#64748b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">0</div>
+      <div class="stat-sub">Score &lt;40 · Low priority</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-cold" style="width:0%;background:linear-gradient(90deg,#475569,#64748b)"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="icon">🌐</span> Tasks Done</div>
+      <div class="stat-value" id="s-tasks">0</div>
+      <div class="stat-sub" id="s-tasks-sub">of 0 queued</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-tasks" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="icon">🛡️</span> Active Proxies</div>
+      <div class="stat-value" id="s-proxies">0</div>
+      <div class="stat-sub">Free rotating pool</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-proxies" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="icon">⚠️</span> Blocked Cities</div>
+      <div class="stat-value" id="s-blocked">0</div>
+      <div class="stat-sub">Circuit breakers active</div>
+      <div class="stat-bar"><div class="stat-bar-fill" id="bar-blocked" style="width:0%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID: MAP + TIMELINE -->
+  <div class="main-grid">
+
+    <!-- STATE HEATMAP -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🗺️ USA Lead Heatmap</div>
+        <div class="panel-badge" id="map-total">0 leads</div>
+      </div>
+      <div class="state-map">
+        <div class="map-legend">
+          <span>0</span>
+          <div class="legend-bar"></div>
+          <span>High</span>
+        </div>
+        <div class="state-grid" id="state-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: TIMEZONE SCHEDULE + PROXY -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- TIMEZONE SCHEDULE -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🕐 7AM Region Schedule</div>
+          <div class="panel-badge" id="active-region">—</div>
+        </div>
+        <div class="timeline">
+          <div class="tz-row" id="tz-Eastern">
+            <div class="tz-dot pending"></div>
+            <div class="tz-info">
+              <div class="tz-name">Eastern</div>
+              <div class="tz-time">7:00 AM ET</div>
+            </div>
+            <div class="tz-count" id="tz-count-Eastern">—</div>
+          </div>
+          <div class="tz-row" id="tz-Central">
+            <div class="tz-dot pending"></div>
+            <div class="tz-info">
+              <div class="tz-name">Central</div>
+              <div class="tz-time">7:00 AM CT · 8:00 AM ET</div>
+            </div>
+            <div class="tz-count" id="tz-count-Central">—</div>
+          </div>
+          <div class="tz-row" id="tz-Mountain">
+            <div class="tz-dot pending"></div>
+            <div class="tz-info">
+              <div class="tz-name">Mountain</div>
+              <div class="tz-time">7:00 AM MT · 9:00 AM ET</div>
+            </div>
+            <div class="tz-count" id="tz-count-Mountain">—</div>
+          </div>
+          <div class="tz-row" id="tz-Pacific">
+            <div class="tz-dot pending"></div>
+            <div class="tz-info">
+              <div class="tz-name">Pacific</div>
+              <div class="tz-time">7:00 AM PT · 10:00 AM ET</div>
+            </div>
+            <div class="tz-count" id="tz-count-Pacific">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROXY STATUS -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🛡️ Proxy Pool</div>
+          <div class="panel-badge" id="proxy-badge">Free</div>
+        </div>
+        <div class="proxy-row">
+          <div class="proxy-indicator">
+            <div class="status-dot" id="proxy-dot"></div>
+            <span style="font-size:12px">Free rotating proxies</span>
+          </div>
+          <span class="proxy-count" id="proxy-count-detail">0 active</span>
+        </div>
+        <div class="proxy-row" style="border-bottom:none;">
+          <span style="font-size:11px;color:var(--muted)">Anti-ban layers</span>
+          <div style="display:flex;gap:4px;">
+            <span class="kw-tag" style="color:var(--green);border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.1)">Headers</span>
+            <span class="kw-tag" style="color:var(--green);border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.1)">Sessions</span>
+            <span class="kw-tag" style="color:var(--green);border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.1)">Backoff</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- BOTTOM: LEADS TABLE + LOG -->
+  <div class="bottom-grid">
+
+    <!-- RECENT LEADS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 Lead Pipeline</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div class="panel-badge" id="leads-badge">Live</div>
+        </div>
+      </div>
+
+      <!-- FILTER TABS -->
+      <div style="display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 16px;">
+        <button class="filter-tab active" id="tab-all"  onclick="setFilter('all')">All</button>
+        <button class="filter-tab"        id="tab-hot"  onclick="setFilter('hot')">🔥 Hot</button>
+        <button class="filter-tab"        id="tab-warm" onclick="setFilter('warm')">⚡ Warm</button>
+        <button class="filter-tab"        id="tab-cold" onclick="setFilter('cold')">🧊 Cold</button>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 0;">
+          <select id="sort-select" onchange="renderLeads()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 8px;font-size:11px;font-family:'Space Grotesk',sans-serif;cursor:pointer;">
+            <option value="score">Sort: Score ↓</option>
+            <option value="date">Sort: Newest</option>
+            <option value="platform">Sort: Platform</option>
+            <option value="state">Sort: State</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;max-height:340px;overflow-y:auto;">
+        <table class="leads-table">
+          <thead>
+            <tr>
+              <th style="width:32px;">⚡</th>
+              <th>Title</th>
+              <th>Platform</th>
+              <th>Keyword</th>
+              <th>Loc</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="leads-tbody">
+            <tr><td colspan="6">
+              <div class="empty-state">
+                <div class="icon">🎯</div>
+                Start scraper to see leads
+              </div>
+            </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LOG TERMINAL -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">⚡ Live Log</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label style="font-size:11px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="auto-scroll" checked style="accent-color:var(--cyan)"> Auto-scroll
+          </label>
+          <div class="panel-badge" id="log-count">0 lines</div>
+        </div>
+      </div>
+      <div class="log-terminal" id="log-terminal">
+        <div class="log-line info">[COAI] Command Center initialized. Waiting for scraper...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="btn btn-primary" id="btn-start" onclick="startScraper()">
+      ▶ Start Full Run
+    </button>
+    <button class="btn btn-ghost" id="btn-start-test" onclick="startTestRun()">
+      🧪 Start Test Run
+    </button>
+    <button class="btn btn-danger" id="btn-stop" onclick="stopScraper()" disabled>
+      ■ Stop
+    </button>
+    <button class="btn btn-ghost" onclick="refreshProxies()">
+      🔄 Refresh Proxies
+    </button>
+
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span>Progress</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="controls-right">
+      <div style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;">
+        Started: <span id="start-time">—</span>
+      </div>
+      <button class="btn btn-ghost" onclick="exportLeads()">⬇ Export JSON</button>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:2px;">
+    <div class="panel-header">
+      <div class="panel-title">⚙️ Engine Control</div>
+      <div class="panel-badge" id="engine-mode-badge">Runtime Tuning</div>
+    </div>
+    <div class="engine-grid">
+      <div class="engine-field">
+        <label for="cfg-workers">Workers</label>
+        <input id="cfg-workers" type="number" min="1" max="20" value="8"/>
+      </div>
+      <div class="engine-field">
+        <label for="cfg-pages">Pages / Query</label>
+        <input id="cfg-pages" type="number" min="1" max="5" value="2"/>
+      </div>
+      <div class="engine-field">
+        <label for="cfg-cities">Max Cities (0=all)</label>
+        <input id="cfg-cities" type="number" min="0" max="500" value="0"/>
+      </div>
+      <div class="engine-field">
+        <label for="cfg-retries">Retries</label>
+        <input id="cfg-retries" type="number" min="1" max="6" value="3"/>
+      </div>
+    </div>
+    <div class="engine-actions">
+      <button class="btn btn-ghost" onclick="saveEngineConfig()">💾 Save Engine Config</button>
+      <button class="btn btn-ghost" onclick="loadEngineFromStatus()">↺ Sync From Live Status</button>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+const API = 'http://localhost:5000/api';
+let isRunning  = false;
+let allLeads   = [];
+let logLines   = [];
+let stateCounts = {};
+
+// ── US STATE GRID (geographic layout, 11 cols) ──────────────
+// Each row is a latitude band. Empty = null.
+const STATE_ROWS = [
+  [null,null,null,null,null,null,null,null,null,'ME',null],
+  ['WA','MT','ND','MN',null,null,null,null,'VT','NH',null],
+  ['OR','ID','SD','WI','MI',null,null,null,'NY','MA',null],
+  ['CA','NV','WY','NE','IA','IL','IN','OH','PA','CT','RI'],
+  ['CA','UT','CO','KS','MO','KY','WV','VA','NJ','DE','MD'],
+  ['AZ','NM','OK','AR','TN','NC','SC',null,'DC',null,null],
+  [null,null,'TX','LA','MS','AL','GA',null,null,null,null],
+  [null,null,null,null,null,null,'FL',null,null,null,null],
+  ['HI',null,null,null,null,null,null,null,null,'AK',null],
+];
+
+const STATE_NAMES = {
+  AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',
+  CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',
+  HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',
+  KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',
+  MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',
+  MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',
+  NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',
+  ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',
+  RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',
+  TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',
+  WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'Washington DC',
+};
+
+function buildMap() {
+  const grid = document.getElementById('state-grid');
+  grid.innerHTML = '';
+  STATE_ROWS.forEach(row => {
+    row.forEach(abbr => {
+      const div = document.createElement('div');
+      if (!abbr) {
+        div.className = 'state-box empty';
+      } else {
+        div.className   = 'state-box heat-0';
+        div.id          = `state-${abbr}`;
+        div.dataset.tip = `${STATE_NAMES[abbr] || abbr}: 0 leads`;
+        div.innerHTML   = `<span class="abbr">${abbr}</span><span class="count" id="sc-${abbr}">0</span>`;
+      }
+      grid.appendChild(div);
+    });
+  });
+}
+
+function updateMap(counts) {
+  if (!counts) return;
+  const maxVal = Math.max(1, ...Object.values(counts));
+  Object.entries(counts).forEach(([st, n]) => {
+    const el = document.getElementById(`state-${st}`);
+    const sc = document.getElementById(`sc-${st}`);
+    if (!el) return;
+    if (sc) sc.textContent = n;
+    const heat = Math.ceil((n / maxVal) * 5);
+    el.className = `state-box heat-${heat}`;
+    el.dataset.tip = `${STATE_NAMES[st] || st}: ${n} lead${n===1?'':'s'}`;
+  });
+  document.getElementById('map-total').textContent = Object.values(counts).reduce((a,b)=>a+b,0) + ' leads';
+}
+
+// ── CLOCK ────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const et  = now.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  document.getElementById('clock').textContent = `ET ${et}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── COUNTER ANIMATION ─────────────────────────────────────────
+function animateTo(el, target) {
+  const current = parseInt(el.textContent.replace(/,/g,'')) || 0;
+  if (current === target) return;
+  const diff = target - current;
+  const steps = Math.min(20, Math.abs(diff));
+  const step  = diff / steps;
+  let val = current;
+  let i   = 0;
+  const timer = setInterval(() => {
+    val += step;
+    i++;
+    el.textContent = Math.round(i < steps ? val : target).toLocaleString();
+    if (i >= steps) clearInterval(timer);
+  }, 25);
+}
+
+// ── API POLL ──────────────────────────────────────────────────
+async function poll() {
+  try {
+    const [statusRes, logsRes, leadsRes] = await Promise.all([
+      fetch(`${API}/status`),
+      fetch(`${API}/logs?limit=80`),
+      fetch(`${API}/leads?limit=20`),
+    ]);
+
+    const status = await statusRes.json();
+    const logs   = await logsRes.json();
+    const leads  = await leadsRes.json();
+
+    updateStatus(status);
+    updateLogs(logs.logs || []);
+    updateLeads(leads.leads || []);
+    updateMap(status.state_counts);
+
+  } catch(e) {
+    document.getElementById('status-text').textContent = 'API Offline';
+    document.getElementById('status-dot').className    = 'status-dot';
+    appendLog(`[DASHBOARD] Cannot reach API at ${API} — is the scraper running?`, 'warn');
+  }
+}
+
+function updateStatus(s) {
+  isRunning = s.running;
+
+  // Status pill
+  const dot  = document.getElementById('status-dot');
+  const text = document.getElementById('status-text');
+  if (s.running) {
+    dot.className  = 'status-dot active';
+    text.textContent = s.status || 'Running';
+  } else {
+    dot.className  = 'status-dot';
+    text.textContent = s.status || 'Idle';
+  }
+
+  // Stats
+  animateTo(document.getElementById('s-leads'),   s.total_leads    || 0);
+  animateTo(document.getElementById('s-hot'),     s.hot_count      || 0);
+  animateTo(document.getElementById('s-warm'),    s.warm_count     || 0);
+  animateTo(document.getElementById('s-cold'),    s.cold_count     || 0);
+  animateTo(document.getElementById('s-scams'),   s.scams_filtered || 0);
+  animateTo(document.getElementById('s-tasks'),   s.tasks_done     || 0);
+  animateTo(document.getElementById('s-proxies'), s.proxies_active || 0);
+  animateTo(document.getElementById('s-blocked'), s.blocked_cities || 0);
+
+  document.getElementById('s-tasks-sub').textContent = `of ${(s.tasks_total||0).toLocaleString()} queued`;
+
+  // Progress bar
+  const pct = s.tasks_total > 0 ? Math.round((s.tasks_done / s.tasks_total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent  = pct + '%';
+
+  // Stat bars
+  const totalLeads = Math.max(s.total_leads || 1, 1);
+  document.getElementById('bar-leads').style.width   = Math.min(100, (s.total_leads/500)*100) + '%';
+  document.getElementById('bar-hot').style.width     = Math.min(100, ((s.hot_count||0)/totalLeads)*100) + '%';
+  document.getElementById('bar-warm').style.width    = Math.min(100, ((s.warm_count||0)/totalLeads)*100) + '%';
+  document.getElementById('bar-cold').style.width    = Math.min(100, ((s.cold_count||0)/totalLeads)*100) + '%';
+  document.getElementById('bar-scams').style.width   = Math.min(100, ((s.scams_filtered||0)/Math.max(s.total_leads+s.scams_filtered,1))*100) + '%';
+  document.getElementById('bar-tasks').style.width   = pct + '%';
+  document.getElementById('bar-proxies').style.width = Math.min(100, (s.proxies_active/30)*100) + '%';
+  document.getElementById('bar-blocked').style.width = Math.min(100, (s.blocked_cities/20)*100) + '%';
+
+  // Proxies
+  document.getElementById('proxy-count-detail').textContent = (s.proxies_active||0) + ' active';
+  const pd = document.getElementById('proxy-dot');
+  pd.className = s.proxies_active > 0 ? 'status-dot active' : 'status-dot';
+
+  // Buttons
+  document.getElementById('btn-start').disabled = s.running;
+  document.getElementById('btn-start-test').disabled = s.running;
+  document.getElementById('btn-stop').disabled  = !s.running;
+
+  // Active region
+  document.getElementById('active-region').textContent = s.region || '—';
+  document.getElementById('start-time').textContent    = s.start_time || '—';
+
+  if (s.engine) {
+    const w = document.getElementById('cfg-workers');
+    const p = document.getElementById('cfg-pages');
+    const c = document.getElementById('cfg-cities');
+    const r = document.getElementById('cfg-retries');
+    if (document.activeElement !== w) w.value = s.engine.workers ?? w.value;
+    if (document.activeElement !== p) p.value = s.engine.pages_per_query ?? p.value;
+    if (document.activeElement !== c) c.value = s.engine.max_cities ?? c.value;
+    if (document.activeElement !== r) r.value = s.engine.max_retries ?? r.value;
+    document.getElementById('engine-mode-badge').textContent =
+      `${s.engine.workers}w · ${s.engine.pages_per_query}p · ${s.engine.max_cities}c`;
+  }
+
+  // Region timeline
+  const regions = ['Eastern','Central','Mountain','Pacific'];
+  regions.forEach(r => {
+    const row = document.getElementById(`tz-${r}`);
+    const dot = row.querySelector('.tz-dot');
+    dot.className = 'tz-dot';
+    if (s.region === r) dot.classList.add('active');
+  });
+}
+
+let lastLogCount = 0;
+function updateLogs(lines) {
+  if (lines.length === lastLogCount) return;
+  lastLogCount = lines.length;
+
+  const terminal = document.getElementById('log-terminal');
+  terminal.innerHTML = '';
+  lines.forEach(line => {
+    const div = document.createElement('div');
+    div.className = 'log-line ' + classifyLog(line);
+    div.textContent = line;
+    terminal.appendChild(div);
+  });
+
+  document.getElementById('log-count').textContent = lines.length + ' lines';
+
+  if (document.getElementById('auto-scroll').checked) {
+    terminal.scrollTop = terminal.scrollHeight;
+  }
+
+  // Ticker — latest notable log
+  const notable = lines.filter(l => l.includes('hits') || l.includes('leads') || l.includes('DONE') || l.includes('REGION'));
+  if (notable.length > 0) {
+    document.getElementById('ticker-text').textContent = notable.slice(-5).join('  ·  ');
+  }
+}
+
+function appendLog(msg, cls='') {
+  const terminal = document.getElementById('log-terminal');
+  const div = document.createElement('div');
+  div.className = 'log-line ' + cls;
+  div.textContent = msg;
+  terminal.appendChild(div);
+  if (document.getElementById('auto-scroll').checked)
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function classifyLog(line) {
+  if (line.includes('[CL]') || line.includes('[RD]') || line.includes('hits')) return 'ok';
+  if (line.includes('[BLOCKED]') || line.includes('[403]') || line.includes('ERR')) return 'error';
+  if (line.includes('[429]') || line.includes('[WARN]') || line.includes('BURST')) return 'warn';
+  if (line.includes('DONE') || line.includes('complete') || line.includes('REGION')) return 'done';
+  if (line.includes('[API]') || line.includes('[PROXY]') || line.includes('[SCHEDULER]')) return 'info';
+  return '';
+}
+
+let lastLeadCount = 0;
+function updateLeads(leads) {
+  if (leads.length === lastLeadCount && leads.length > 0) return;
+  lastLeadCount = leads.length;
+  allLeadsCache = leads;
+  renderLeads();
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── CONTROLS ──────────────────────────────────────────────────
+async function startScraper() {
+  try {
+    const r = await fetch(`${API}/start`, {method:'POST'});
+    const d = await r.json();
+    appendLog('[DASHBOARD] ' + (d.msg || 'Start command sent'), 'info');
+  } catch(e) {
+    appendLog('[DASHBOARD] Cannot reach API — start the scraper Python script first!', 'error');
+  }
+}
+
+async function startTestRun() {
+  try {
+    const r = await fetch(`${API}/start-test`, {method:'POST'});
+    const d = await r.json();
+    appendLog('[DASHBOARD] ' + (d.msg || 'Test run command sent'), d.ok ? 'info' : 'warn');
+  } catch(e) {
+    appendLog('[DASHBOARD] Cannot reach API — start the scraper Python script first!', 'error');
+  }
+}
+
+async function stopScraper() {
+  try {
+    const r = await fetch(`${API}/stop`, {method:'POST'});
+    const d = await r.json();
+    appendLog('[DASHBOARD] ' + (d.msg || 'Stop command sent'), 'warn');
+  } catch(e) {
+    appendLog('[DASHBOARD] Cannot reach API', 'error');
+  }
+}
+
+async function refreshProxies() {
+  try {
+    appendLog('[DASHBOARD] Triggering proxy refresh...', 'info');
+    await fetch(`${API}/proxies/refresh`, {method:'POST'});
+  } catch(e) {
+    appendLog('[DASHBOARD] Cannot reach API', 'error');
+  }
+}
+
+function exportLeads() {
+  try {
+    const blob = new Blob([JSON.stringify(allLeads, null, 2)], {type:'application/json'});
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `coai_leads_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  } catch(e) {
+    appendLog('[DASHBOARD] Export failed', 'error');
+  }
+}
+
+function getCfgValues() {
+  return {
+    workers: Number(document.getElementById('cfg-workers').value || 8),
+    pages_per_query: Number(document.getElementById('cfg-pages').value || 2),
+    max_cities: Number(document.getElementById('cfg-cities').value || 0),
+    max_retries: Number(document.getElementById('cfg-retries').value || 3),
+  };
+}
+
+async function saveEngineConfig() {
+  try {
+    const payload = getCfgValues();
+    const r = await fetch(`${API}/config`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json();
+    appendLog('[DASHBOARD] ' + (d.msg || 'Engine config updated'), d.ok ? 'info' : 'warn');
+  } catch(e) {
+    appendLog('[DASHBOARD] Failed to update engine config', 'error');
+  }
+}
+
+function loadEngineFromStatus() {
+  poll();
+}
+
+// ── FILTER + SORT STATE ───────────────────────────────────────
+let activeFilter = 'all';
+let allLeadsCache = [];
+
+function setFilter(f) {
+  activeFilter = f;
+  ['all','hot','warm','cold'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === f);
+  });
+  renderLeads();
+}
+
+function renderLeads() {
+  const sortBy = document.getElementById('sort-select')?.value || 'score';
+  let leads = [...allLeadsCache];
+
+  // Filter
+  if (activeFilter === 'hot')  leads = leads.filter(l => (l.Priority||'').includes('Hot'));
+  if (activeFilter === 'warm') leads = leads.filter(l => (l.Priority||'').includes('Warm'));
+  if (activeFilter === 'cold') leads = leads.filter(l => (l.Priority||'').includes('Cold'));
+
+  // Sort
+  if (sortBy === 'score') leads.sort((a,b) => (b.Score||0) - (a.Score||0));
+  if (sortBy === 'date')  leads.sort((a,b) => (b['Date Scraped']||'').localeCompare(a['Date Scraped']||''));
+  if (sortBy === 'platform') leads.sort((a,b) => (a.Platform||'').localeCompare(b.Platform||''));
+  if (sortBy === 'state') leads.sort((a,b) => (a.State||'').localeCompare(b.State||''));
+
+  const tbody = document.getElementById('leads-tbody');
+  if (!leads.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="icon">🎯</div>${activeFilter === 'all' ? 'Start scraper to see leads' : 'No ' + activeFilter + ' leads yet'}</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = '';
+  leads.slice(0, 40).forEach(lead => {
+    const tier = (lead.Priority||'').includes('Hot') ? 'hot'
+               : (lead.Priority||'').includes('Warm') ? 'warm' : 'cold';
+    const plt  = (lead.Platform||'').includes('Reddit') ? 'rd' : 'cl';
+    const plLabel = (lead.Platform||'').includes('Reddit') ? 'Reddit' : 'CL';
+    const loc  = lead.State && lead.State !== 'Online'
+      ? `<span class="state-badge">${lead.State}</span>`
+      : `<span style="font-size:10px;color:var(--muted)">Online</span>`;
+    const score = lead.Score || 0;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="priority-dot ${tier}"></span></td>
+      <td><div class="lead-title"><a href="${lead.URL||'#'}" target="_blank">${escHtml(lead.Title)}</a></div></td>
+      <td><span class="platform-tag ${plt}">${plLabel}</span></td>
+      <td><span class="kw-tag">${escHtml(lead['Keyword Hit']||'')}</span></td>
+      <td>${loc}</td>
+      <td><span class="score-pill ${tier}">${score}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('leads-badge').textContent =
+    leads.length + (activeFilter !== 'all' ? ' ' + activeFilter : '') + ' leads';
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+buildMap();
+appendLog('[COAI] Dashboard ready. Connecting to scraper API at ' + API, 'info');
+
+// Poll every 3 seconds
+poll();
+setInterval(poll, 3000);
+</script>
+</body>
+</html>
